@@ -9,6 +9,7 @@ on:
     branches: [main]
   schedule:
     - cron: "27 3 * * 1" # her Pazartesi — düzenli statik analiz
+  workflow_dispatch: {} # elle tetikleme (gh workflow run)
 
 permissions:
   contents: read
