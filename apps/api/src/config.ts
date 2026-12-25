@@ -11,6 +11,10 @@ export const config = {
   databaseUrl: process.env.DATABASE_URL ?? "postgres://catdef:catdef@localhost:5432/catdef",
   redisUrl: process.env.REDIS_URL ?? "redis://localhost:6379",
   rateLimitPerDay: num("RATE_LIMIT_PER_DAY", 5),
+  // HTTP burst koruması (tüm uç noktalar) — iş kuralı olan günlük tarama
+  // limitinden ayrıdır; kötüye kullanım/DoS'a karşı altyapı seviyesi sınırdır.
+  httpRateLimitMax: num("HTTP_RATE_LIMIT_MAX", 100),
+  httpRateLimitWindow: process.env.HTTP_RATE_LIMIT_WINDOW ?? "1 minute",
   cacheTtlHours: num("CACHE_TTL_HOURS", 24),
   webOrigin: process.env.WEB_ORIGIN ?? "http://localhost:3000",
   // Yerel mod: Redis/BullMQ yerine DB-polling (Docker/Redis gerektirmez).

@@ -39,14 +39,21 @@ export function isValidDomain(domain: string): boolean {
   if (!domain || domain.length > 253) return false;
   if (domain.includes("@") || domain.includes("[") || domain.includes("]")) return false;
   if (net.isIP(domain) !== 0) return false; // ham IP kabul etmiyoruz (v4/v6)
-  // Tümü sayı/nokta ise (ör. 2130706433, 0x7f.0.0.1, 0177.0.0.1) → IP gösterimi, reddet.
+  // Tümü sayı/nokta ise (ör. 2130706433, 0177.0.0.1) → IP gösterimi, reddet.
   if (/^[0-9.]+$/.test(domain)) return false;
-  if (/(^|\.)0x[0-9a-f]+/i.test(domain)) return false; // hex etiket
-  // En az bir nokta + geçerli etiketler + harfle başlayan TLD (punycode xn-- dahil,
-  // ama tümü-sayısal/IP TLD değil).
-  return /^(?=.{1,253}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{0,61}[a-z0-9]$/.test(
-    domain,
-  );
+  if (/(^|\.)0x[0-9a-f]+/i.test(domain)) return false; // hex etiket (ör. 0x7f...)
+
+  // Etiketleri tek tek doğrula. Tek, SINIRLI (bounded) ve doğrusal bir regex
+  // kullanılır — eski "(etiket\.)+etiket" kalıbındaki iç içe niceleyici (ReDoS
+  // riski) bilinçli olarak kaldırıldı. Girdi zaten 253 karakterle sınırlı.
+  const labels = domain.split(".");
+  if (labels.length < 2) return false; // en az bir nokta → TLD gerekli
+  const labelRe = /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/;
+  for (const label of labels) {
+    if (!labelRe.test(label)) return false;
+  }
+  // TLD harfle başlamalı (tümü-sayısal/IP benzeri TLD'yi dışla; punycode xn-- kabul).
+  return /^[a-z]/.test(labels[labels.length - 1]!);
 }
 
 // ----------------------------- IP sınıflandırma -----------------------------

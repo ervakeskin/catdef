@@ -70,7 +70,11 @@ function inspectTls(domain: string): Promise<CertInfo | null> {
         // Bağlantı anında domaini yeniden çözüp public doğrular (rebinding savunması).
         lookup: guardedLookup,
         timeout: REQUEST_TIMEOUT_MS,
-        // Süresi dolmuş/uyumsuz sertifikayı da inceleyebilmek için elden doğrularız.
+        // Süresi dolmuş/uyumsuz/hostname-uyumsuz sertifikaları RAPORLAYABİLMEK için
+        // doğrulamayı elden yapıyoruz: bu soket yalnızca sertifikayı inceler, İÇERİK
+        // ÇEKMEZ ve guarded lookup ile iç adreslere kapalıdır. Bilinçli; bkz.
+        // docs/THREAT_MODEL.md. CodeQL uyarısı gerekçeyle bastırılır:
+        // codeql[js/disabling-certificate-validation]
         rejectUnauthorized: false,
       },
       () => {

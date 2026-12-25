@@ -1,4 +1,5 @@
 import cors from "@fastify/cors";
+import rateLimit from "@fastify/rate-limit";
 import Fastify from "fastify";
 import { config } from "./config.js";
 import { closeDb } from "./db.js";
@@ -11,6 +12,13 @@ const app = Fastify({
 });
 
 await app.register(cors, { origin: config.webOrigin });
+
+// IP başına HTTP burst koruması (tüm uç noktalar — POST /scan ve GET /scan/:id dahil).
+// İş kuralı olan günlük tarama limitinden (audit_log) ayrı, altyapı seviyesi savunma.
+await app.register(rateLimit, {
+  max: config.httpRateLimitMax,
+  timeWindow: config.httpRateLimitWindow,
+});
 
 app.get("/health", async () => ({ ok: true }));
 

@@ -44,7 +44,7 @@ alınan önlemleri ve kalan riskleri tanımlar.
 | **T**ampering (kurcalama) | Girdiyle iç hedefe yönlendirme (SSRF), SQL enjeksiyonu | **SSRF guard** (bkz. §5); tüm sorgular parametreli; girdi normalize + doğrulama. |
 | **R**epudiation (inkâr) | "Bu taramayı ben yapmadım" | `audit_log`: IP + eylem + domain + zaman; `scan_requested`/`scan_blocked`/`rate_limited`/`cache_hit`. |
 | **I**nformation Disclosure (bilgi sızıntısı) | İç servis/metadata verisi, DB sızıntısı | SSRF guard iç hedefleri engeller; hata mesajları jenerik; sırlar URL'de taşınmaz; sonuçlar yalnızca UUID ile erişilir. |
-| **D**enial of Service | Pahalı taramalarla kaynak tüketimi | IP başına günlük rate limit; 24s domain cache; istek zaman aşımları (10s); worker eşzamanlılık sınırı. |
+| **D**enial of Service | Pahalı taramalarla kaynak tüketimi | `@fastify/rate-limit` ile IP başına HTTP burst limiti (tüm uç noktalar); iş kuralı olan IP başına günlük tarama limiti; 24s domain cache; istek zaman aşımları (10s); worker eşzamanlılık sınırı. |
 | **E**levation of Privilege | Worker üzerinden iç ağa yanal hareket | SSRF guard private/metadata aralıklarını reddeder; worker yalnızca HTTP(S)+DNS yapar, kabuk/komut çalıştırmaz. |
 
 ## 5. SSRF — derinlemesine savunma
@@ -62,6 +62,15 @@ SSRF, bu mimarinin bir numaralı riskidir. Katmanlar (`packages/shared/src/net-g
    **yönlendirme (redirect)** hedeflerini de her hop'ta aynı kontrolden geçirir.
 
 Ayrıntılı bypass denemeleri ve bulgular: [`SECURITY_TESTING.md`](SECURITY_TESTING.md).
+
+### Bilinçli tasarım notu: TLS sertifika incelemesi
+
+Header/TLS modülü, sertifika sorunlarını (süresi dolmuş, hostname uyumsuz, zincir
+hatası) **raporlayabilmek** için TLS soketini `rejectUnauthorized: false` ile açar.
+Bu bilinçlidir ve dar kapsamlıdır: ilgili soket yalnızca sertifikayı **inceler**,
+içerik indirmez; hedef yine `createGuardedLookup` ile çözülüp public doğrulandığı
+için iç adreslere kapalıdır. CodeQL'in `js/disabling-certificate-validation` uyarısı
+bu gerekçeyle satır-içi bastırılmıştır (`apps/worker/src/modules/headerTls.ts`).
 
 ## 6. Kalan riskler (bilinen sınırlar)
 
